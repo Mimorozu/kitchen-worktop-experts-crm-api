@@ -1,10 +1,10 @@
 // Input rules for lead and activity writes. Everything is checked here before it reaches the database.
 // Unknown fields are dropped, so a request can't set columns that aren't listed.
 
-const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Booked', 'Fitted', 'Invoiced', 'Lost']
+const LEAD_STATUSES = ['New', 'Contacted', 'First Visit Booked', 'Quoted', 'Booked', 'Fitted', 'Invoiced', 'Lost']
 const LEAD_SOURCES = ['Website', 'Referral', 'Phone', 'Google Ads', 'Trade Show', 'Other']
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const DATE_FIELDS = ['templateDate', 'installDate', 'kitchenInstallDate', 'warehouseVisitDate', 'followUpDate', 'paidAt']
+const DATE_FIELDS = ['firstVisitDate', 'templateDate', 'installDate', 'kitchenInstallDate', 'warehouseVisitDate', 'followUpDate', 'paidAt']
 const CHECKLIST_FIELDS = ['orderPlaced', 'slabReceived', 'templateDone', 'cuttingDone']
 const REQUIRED_ON_CREATE = ['name', 'email', 'postcode', 'size', 'material']
 const MAX_QUOTE_VALUE = 10000000

@@ -42,6 +42,7 @@ model Lead {
   kitchenInstallDate  DateTime?
   warehouseVisitDate  DateTime?
   followUpDate        DateTime?
+  firstVisitDate      DateTime?
 
   // CRM fields (you fill these in)
   status      String   @default("New")
