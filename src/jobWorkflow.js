@@ -6,9 +6,10 @@ const INVOICE_PREFIX = 'KWEI-'
 
 // Allowed status moves. Each status also lists itself, so saving without a status change is allowed.
 const TRANSITIONS = {
-  New: ['New', 'Contacted', 'Quoted', 'Lost'],
-  Contacted: ['Contacted', 'New', 'Quoted', 'Lost'],
-  Quoted: ['Quoted', 'Contacted', 'Booked', 'Lost'],
+  New: ['New', 'Contacted', 'First Visit Booked', 'Quoted', 'Lost'],
+  Contacted: ['Contacted', 'New', 'First Visit Booked', 'Quoted', 'Lost'],
+  'First Visit Booked': ['First Visit Booked', 'Contacted', 'Quoted', 'Lost'],
+  Quoted: ['Quoted', 'First Visit Booked', 'Contacted', 'Booked', 'Lost'],
   Booked: ['Booked', 'Fitted'],
   Fitted: ['Fitted', 'Invoiced'],
   Invoiced: ['Invoiced'],
@@ -48,6 +49,10 @@ const checkWorkflow = (existing, changes) => {
 
   if (existing.quoteLockedAt && changes.quoteValue !== undefined && changes.quoteValue !== existing.quoteValue) {
     return { error: 'The quote is locked once a job is booked' }
+  }
+
+  if (to === 'First Visit Booked' && from !== 'First Visit Booked' && !next.firstVisitDate) {
+    return { error: 'Set the first visit date before booking a first visit' }
   }
 
   if (to === 'Booked' && from !== 'Booked') {

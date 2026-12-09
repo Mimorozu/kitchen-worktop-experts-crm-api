@@ -111,3 +111,23 @@ test('checklist can be ticked on a booked job', () => {
 test('saving without a status change is always allowed', () => {
   assert.equal(checkWorkflow(quoted, { notes: 'called back' }).error, undefined)
 })
+
+test('Contacted can move to First Visit Booked when a visit date is set', () => {
+  const contacted = { ...quoted, status: 'Contacted' }
+  const result = checkWorkflow(contacted, { status: 'First Visit Booked', firstVisitDate: new Date('2026-12-15') })
+  assert.equal(result.error, undefined)
+})
+
+test('First Visit Booked needs a first visit date', () => {
+  const contacted = { ...quoted, status: 'Contacted', firstVisitDate: null }
+  assert.equal(checkWorkflow(contacted, { status: 'First Visit Booked' }).error, 'Set the first visit date before booking a first visit')
+})
+
+test('a first visit can be followed by a quote', () => {
+  const visit = { ...quoted, status: 'First Visit Booked', firstVisitDate: new Date('2026-12-15') }
+  assert.equal(checkWorkflow(visit, { status: 'Quoted' }).error, undefined)
+})
+
+test('a lead cannot jump from New straight to Booked', () => {
+  assert.match(checkWorkflow({ ...quoted, status: 'New' }, { status: 'Booked' }).error, /cannot move to Booked/)
+})
