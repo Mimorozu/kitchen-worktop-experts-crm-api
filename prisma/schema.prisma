@@ -48,6 +48,19 @@ model Lead {
   source      String?
   notes       String?
   quoteValue  Float?
+  lostReason  String?
+
+  // Job workflow: full payment is taken up front (no deposits). The quote locks when the job is booked.
+  paidAt        DateTime?
+  quoteLockedAt DateTime?
+  invoiceNumber String?   @unique // KWEI-0185 onwards, assigned when the job is invoiced
+  invoicedAt    DateTime?
+
+  // Job checklist, used from Booked onwards
+  orderPlaced   Boolean @default(false)
+  slabReceived  Boolean @default(false)
+  templateDone  Boolean @default(false)
+  cuttingDone   Boolean @default(false)
 
   // Staff member who created the lead; null for website leads. Any signed-in staff can view and edit every lead.
   userId      Int?

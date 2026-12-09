@@ -4,7 +4,8 @@
 const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Booked', 'Fitted', 'Invoiced', 'Lost']
 const LEAD_SOURCES = ['Website', 'Referral', 'Phone', 'Google Ads', 'Trade Show', 'Other']
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const DATE_FIELDS = ['templateDate', 'installDate', 'kitchenInstallDate', 'warehouseVisitDate', 'followUpDate']
+const DATE_FIELDS = ['templateDate', 'installDate', 'kitchenInstallDate', 'warehouseVisitDate', 'followUpDate', 'paidAt']
+const CHECKLIST_FIELDS = ['orderPlaced', 'slabReceived', 'templateDone', 'cuttingDone']
 const REQUIRED_ON_CREATE = ['name', 'email', 'postcode', 'size', 'material']
 const MAX_QUOTE_VALUE = 10000000
 const MAX_ACTIVITY_LENGTH = 2000
@@ -14,7 +15,7 @@ const TEXT_LIMITS = {
   name: 120, email: 254, phone: 40, postcode: 12, size: 40, material: 80,
   addressLine1: 200, addressLine2: 200, quartzStyle: 120, kitchenColour: 120, kitchenStyle: 120,
   floorColour: 120, handleColour: 120, wallColour: 120, specialFeatures: 500,
-  selectedMaterial: 120, budget: 60, timeline: 60, photoUrl: 2000, notes: 5000
+  selectedMaterial: 120, budget: 60, timeline: 60, photoUrl: 2000, notes: 5000, lostReason: 500
 }
 
 const isBlank = (v) => v === undefined || v === null || v === ''
@@ -61,6 +62,13 @@ function validateLead(body, { existing = null, creating = false } = {}) {
     const date = new Date(raw)
     if (existing && existing[field] && new Date(existing[field]).getTime() === date.getTime()) continue
     value[field] = date
+  }
+
+  for (const field of CHECKLIST_FIELDS) {
+    const raw = body[field]
+    if (raw === undefined) continue
+    if (typeof raw !== 'boolean') return { error: `${field} must be true or false` }
+    if (!existing || existing[field] !== raw) value[field] = raw
   }
 
   if (!isBlank(body.quoteValue)) {
