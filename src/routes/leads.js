@@ -6,6 +6,7 @@ const authOrApiKey = require('../middleware/authOrApiKey')
 const photos = require('../photos')
 const { notifyNewLead } = require('../leadAlert')
 const { validateLead, validateActivityMessage, parseId } = require('../validation')
+const { checkWorkflow, nextInvoiceNumber } = require('../jobWorkflow')
 
 const router = Router()
 
@@ -86,11 +87,23 @@ router.put('/:id', auth, async (req, res) => {
     const checked = validateLead(req.body, { existing })
     if (checked.error) return res.status(400).json({ error: checked.error })
 
-    const lead = await prisma.lead.update({ where: { id }, data: checked.value })
+    // Status moves, quote lock and invoice rules are checked against the stored lead
+    const workflow = checkWorkflow(existing, checked.value)
+    if (workflow.error) return res.status(400).json({ error: workflow.error })
+
+    const data = { ...checked.value, ...workflow.data }
+    if (workflow.invoiceIssued) {
+      data.invoiceNumber = await nextInvoiceNumber(prisma)
+      data.invoicedAt = new Date()
+    }
+
+    const lead = await prisma.lead.update({ where: { id }, data })
     res.json(lead)
   } catch (error) {
     console.error(error)
     if (error.code === 'P2025') return res.status(404).json({ error: 'Lead not found' })
+    // Two invoices got the same number at once: the database refused the second
+    if (error.code === 'P2002') return res.status(409).json({ error: 'Invoice number was taken, try again' })
     res.status(500).json({ error: 'Failed to update lead' })
   }
 })
