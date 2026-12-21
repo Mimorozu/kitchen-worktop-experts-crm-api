@@ -69,7 +69,7 @@ const call = (base, method, token, body) => fetch(base + '/api/pricing', {
 
   r = await call(base, 'GET', token)
   let body = await r.json()
-  check('GET with no row -> defaults', r.status === 200 && body.slabs.length === 41 && body.markup === 200, JSON.stringify(body).slice(0, 120))
+  check('GET with no row -> defaults', r.status === 200 && body.slabs.length === 41 && body.marginRate === 0.1,JSON.stringify(body).slice(0, 120))
   check('GET with no row writes nothing', pricingRow === null)
 
   r = await call(base, 'PUT', null, body)
@@ -82,15 +82,18 @@ const call = (base, method, token, body) => fetch(base + '/api/pricing', {
   r = await call(base, 'PUT', token, { ...body, slabs: [...body.slabs, { name: 'arctic', finishes: { Polished: { price20mm: 1, price30mm: 1 } } }] })
   check('PUT duplicate material (case-insensitive) -> 400', r.status === 400)
 
-  const edited = { ...body, markup: 250, junkField: 'should be dropped' }
+  const edited = { ...body, marginRate: 0.25, junkField: 'should be dropped' }
   r = await call(base, 'PUT', token, edited)
   body = await r.json()
-  check('PUT valid -> 200', r.status === 200 && body.markup === 250)
+  check('PUT valid -> 200', r.status === 200 && body.marginRate === 0.25)
+
+  r = await call(base, 'PUT', token, { ...body, marginRate: 1 })
+  check('PUT margin of 100% -> 400', r.status === 400 && (await r.json()).error.includes('margin'))
   check('unknown fields dropped on save', body.junkField === undefined && pricingRow.data.junkField === undefined)
 
   r = await call(base, 'GET', token)
   body = await r.json()
-  check('GET returns saved settings', body.markup === 250)
+  check('GET returns saved settings', body.marginRate === 0.25)
 
   r = await call(base, 'PUT', token, { ...body, slabs: [] })
   body = await r.json()
