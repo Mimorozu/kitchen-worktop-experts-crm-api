@@ -43,6 +43,13 @@ const fakePrisma = {
       if (!lead) throw Object.assign(new Error('not found'), { code: 'P2025' })
       Object.assign(lead, data)
       return lead
+    },
+    // Same as the database: a lead with a job cannot be removed (foreign key)
+    delete: async ({ where }) => {
+      if (jobs.some((j) => j.leadId === where.id)) throw Object.assign(new Error('foreign key'), { code: 'P2003' })
+      const index = leads.findIndex((l) => l.id === where.id)
+      if (index === -1) throw Object.assign(new Error('not found'), { code: 'P2025' })
+      return leads.splice(index, 1)[0]
     }
   },
   job: {
@@ -189,6 +196,10 @@ const server = app.listen(0, async () => {
 
     const list = await (await call('GET', '/jobs')).json()
     check('job list shows the job with its purchase orders', list.length === 1 && list[0].purchaseOrders.length === 2, JSON.stringify(list))
+
+    // A converted lead cannot be deleted while its job exists
+    r = await call('DELETE', `/leads/${lead.id}`)
+    check('a converted lead cannot be deleted', r.status === 409, `status ${r.status}`)
   } catch (error) {
     fail++
     origLog('FAIL unexpected error', error.message)

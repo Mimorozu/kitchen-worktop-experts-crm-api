@@ -170,6 +170,8 @@ router.delete('/:id', auth, async (req, res) => {
   } catch (error) {
     console.error(error)
     if (error.code === 'P2025') return res.status(404).json({ error: 'Lead not found' })
+    // A converted lead has a job that depends on it; the database refuses the delete
+    if (error.code === 'P2003') return res.status(409).json({ error: 'This lead is now a job and cannot be deleted' })
     res.status(500).json({ error: 'Failed to delete lead' })
   }
 })
