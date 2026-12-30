@@ -11,6 +11,8 @@ const { corsMiddleware } = require('./src/cors')
 const leadsRouter = require('./src/routes/leads')
 const authRouter = require('./src/routes/auth')
 const pricingRouter = require('./src/routes/pricing')
+const jobsRouter = require('./src/routes/jobs')
+const fabricatorsRouter = require('./src/routes/fabricators')
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -22,6 +24,8 @@ app.use(corsMiddleware)
 app.use('/api/leads', leadsRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/pricing', pricingRouter)
+app.use('/api/jobs', jobsRouter)
+app.use('/api/fabricators', fabricatorsRouter)
 
 // Health check
 app.get('/health', (req, res) => {

@@ -5,8 +5,9 @@ const auth = require('../middleware/auth')
 const authOrApiKey = require('../middleware/authOrApiKey')
 const photos = require('../photos')
 const { notifyNewLead } = require('../leadAlert')
-const { validateLead, validateActivityMessage, parseId } = require('../validation')
-const { checkWorkflow, nextInvoiceNumber } = require('../jobWorkflow')
+const { validateLead, validateConvert, validateActivityMessage, parseId } = require('../validation')
+const { checkLeadUpdate, checkConvert, nextJobReference, dateOnly } = require('../jobWorkflow')
+const { presentJob } = require('../jobPresenter')
 
 const router = Router()
 
@@ -87,24 +88,68 @@ router.put('/:id', auth, async (req, res) => {
     const checked = validateLead(req.body, { existing })
     if (checked.error) return res.status(400).json({ error: checked.error })
 
-    // Status moves, quote lock and invoice rules are checked against the stored lead
-    const workflow = checkWorkflow(existing, checked.value)
+    // Status moves and the converted-lead lock are checked against the stored lead
+    const workflow = checkLeadUpdate(existing, checked.value)
     if (workflow.error) return res.status(400).json({ error: workflow.error })
 
-    const data = { ...checked.value, ...workflow.data }
-    if (workflow.invoiceIssued) {
-      data.invoiceNumber = await nextInvoiceNumber(prisma)
-      data.invoicedAt = new Date()
-    }
-
-    const lead = await prisma.lead.update({ where: { id }, data })
+    const lead = await prisma.lead.update({ where: { id }, data: checked.value })
     res.json(lead)
   } catch (error) {
     console.error(error)
     if (error.code === 'P2025') return res.status(404).json({ error: 'Lead not found' })
-    // Two invoices got the same number at once: the database refused the second
-    if (error.code === 'P2002') return res.status(409).json({ error: 'Invoice number was taken, try again' })
     res.status(500).json({ error: 'Failed to update lead' })
+  }
+})
+
+// POST convert a lead into a job. The lead becomes Converted; the job takes over the build from here.
+router.post('/:id/convert', auth, async (req, res) => {
+  try {
+    const id = parseId(req.params.id)
+    if (!id) return res.status(404).json({ error: 'Lead not found' })
+
+    const lead = await prisma.lead.findUnique({ where: { id } })
+    if (!lead) return res.status(404).json({ error: 'Lead not found' })
+
+    const payment = validateConvert(req.body)
+    if (payment.error) return res.status(400).json({ error: payment.error })
+    const error = checkConvert(lead, req.body)
+    if (error) return res.status(400).json({ error })
+
+    const { paymentAmount, paymentDate, cabinetInstallDate } = payment.value
+    const reference = await nextJobReference(prisma)
+    const [job] = await prisma.$transaction([
+      prisma.job.create({
+        data: {
+          reference,
+          status: 'Booked',
+          leadId: id,
+          name: lead.name,
+          email: lead.email,
+          phone: lead.phone,
+          addressLine1: lead.addressLine1,
+          addressLine2: lead.addressLine2,
+          postcode: lead.postcode,
+          selectedMaterial: lead.selectedMaterial || lead.material,
+          materialThickness: lead.materialThickness,
+          materialFinish: lead.materialFinish,
+          quantity: lead.quantity,
+          quoteValue: lead.quoteValue,
+          paymentAmount,
+          paymentDate,
+          paidAt: new Date(`${paymentDate}T00:00:00Z`),
+          cabinetInstallDate,
+          templateDate: dateOnly(lead.templateDate),
+          installDate: dateOnly(lead.installDate)
+        },
+        include: { purchaseOrders: true, fabricator: true }
+      }),
+      prisma.lead.update({ where: { id }, data: { status: 'Converted', quoteLockedAt: new Date() } })
+    ])
+    res.status(201).json(presentJob(job))
+  } catch (error) {
+    console.error(error)
+    if (error.code === 'P2002') return res.status(409).json({ error: 'This lead is already a job' })
+    res.status(500).json({ error: 'Failed to convert lead' })
   }
 })
 
@@ -125,6 +170,8 @@ router.delete('/:id', auth, async (req, res) => {
   } catch (error) {
     console.error(error)
     if (error.code === 'P2025') return res.status(404).json({ error: 'Lead not found' })
+    // A converted lead has a job that depends on it; the database refuses the delete
+    if (error.code === 'P2003') return res.status(409).json({ error: 'This lead is now a job and cannot be deleted' })
     res.status(500).json({ error: 'Failed to delete lead' })
   }
 })

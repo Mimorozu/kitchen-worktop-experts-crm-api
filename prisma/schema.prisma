@@ -44,7 +44,13 @@ model Lead {
   followUpDate        DateTime?
   firstVisitDate      DateTime?
 
+  // Material chosen for the job, filled in before a lead can be converted
+  materialThickness String?
+  materialFinish    String?
+  quantity          Int?
+
   // CRM fields (you fill these in)
+  // Status: New, First Visit Booked, Quoted, Converted (now a job), Lost
   status      String   @default("New")
   source      String?
   notes       String?
@@ -69,6 +75,78 @@ model Lead {
 
   photos      Photo[]
   activityLog ActivityLog[]
+  job         Job?
+}
+
+// A converted lead. Jobs carry the build from install through to invoice.
+model Job {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reference Int      @unique // shown as 000185; numbering starts at 185
+  status    String   @default("Booked") // Booked, Fitted, Invoiced
+
+  leadId Int  @unique
+  lead   Lead @relation(fields: [leadId], references: [id])
+
+  // Customer details copied from the lead at conversion
+  name         String
+  email        String
+  phone        String
+  addressLine1 String?
+  addressLine2 String?
+  postcode     String
+
+  // Material is locked once the job is created. Optional in the database so older
+  // converted leads can be copied in; the convert route requires them for new jobs.
+  selectedMaterial  String?
+  materialThickness String?
+  materialFinish    String?
+  quantity          Int?
+
+  // Money and quote: the quote locks at conversion
+  quoteValue    Float?
+  paymentAmount Float?
+  paymentDate   String?  // YYYY-MM-DD
+  paidAt        DateTime?
+  invoiceNumber String?  @unique // KWEI-0185 onwards, assigned when invoiced
+  invoicedAt    DateTime?
+
+  // Dates are YYYY-MM-DD strings, matching the CRM's date pickers
+  cabinetInstallDate          String?
+  cabinetInstallConfirmedFor  String?
+  templateDate                String?
+  installDate                 String?
+  installCompletedSentFor     String?
+
+  fabricatorId Int?
+  fabricator   Fabricator? @relation(fields: [fabricatorId], references: [id])
+
+  purchaseOrders PurchaseOrder[]
+}
+
+// Subcontractors that fit jobs
+model Fabricator {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  name      String
+  contact   String?
+  email     String?
+  phone     String?
+
+  jobs Job[]
+}
+
+// Purchase order sent to a fabricator for a job. Numbers start at PO000062.
+model PurchaseOrder {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  number    Int      @unique
+  subcontractor String
+
+  jobId Int
+  job   Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
 }
 
 model ActivityLog {
