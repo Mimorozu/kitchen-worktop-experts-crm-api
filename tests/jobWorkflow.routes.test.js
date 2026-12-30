@@ -142,16 +142,16 @@ const server = app.listen(0, async () => {
     r = await call('PUT', `/leads/${lead.id}`, { status: 'Converted' })
     check('a plain save cannot set Converted', r.status === 400)
 
-    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30' })
+    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30', paymentMethod: 'Card' })
     check('convert needs the cabinet install date', r.status === 400)
 
-    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30', cabinetInstallDate: '2027-01-10' })
+    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30', paymentMethod: 'Card', cabinetInstallDate: '2027-01-10' })
     const job = await r.json()
     check('convert creates a job with reference 000185', r.status === 201 && job.reference === '000185', JSON.stringify(job))
     check('the job takes the lead details', job.name === 'Morgan Doyle' && job.materialName === 'Arctic' && job.quoteValue === 1924.8, JSON.stringify(job))
     check('the lead is now Converted', leads[0].status === 'Converted')
 
-    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30', cabinetInstallDate: '2027-01-10' })
+    r = await call('POST', `/leads/${lead.id}/convert`, { paymentAmount: 1924.8, paymentDate: '2026-12-30', paymentMethod: 'Card', cabinetInstallDate: '2027-01-10' })
     check('a converted lead cannot convert again', r.status === 400)
 
     r = await call('PUT', `/leads/${lead.id}`, { status: 'Lost', lostReason: 'changed mind' })

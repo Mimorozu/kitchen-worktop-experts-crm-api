@@ -109,6 +109,7 @@ model Job {
   quoteValue    Float?
   paymentAmount Float?
   paymentDate   String?  // YYYY-MM-DD
+  paymentMethod String?  // Card, Bank transfer, Cash or Cheque
   paidAt        DateTime?
   invoiceNumber String?  @unique // KWEI-0185 onwards, assigned when invoiced
   invoicedAt    DateTime?

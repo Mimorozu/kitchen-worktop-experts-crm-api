@@ -115,7 +115,7 @@ router.post('/:id/convert', auth, async (req, res) => {
     const error = checkConvert(lead, req.body)
     if (error) return res.status(400).json({ error })
 
-    const { paymentAmount, paymentDate, cabinetInstallDate } = payment.value
+    const { paymentAmount, paymentDate, paymentMethod, cabinetInstallDate } = payment.value
     const reference = await nextJobReference(prisma)
     const [job] = await prisma.$transaction([
       prisma.job.create({
@@ -136,6 +136,7 @@ router.post('/:id/convert', auth, async (req, res) => {
           quoteValue: lead.quoteValue,
           paymentAmount,
           paymentDate,
+          paymentMethod,
           paidAt: new Date(`${paymentDate}T00:00:00Z`),
           cabinetInstallDate,
           templateDate: dateOnly(lead.templateDate),

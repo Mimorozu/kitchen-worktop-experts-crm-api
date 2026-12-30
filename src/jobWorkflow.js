@@ -10,6 +10,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Job stages. Each stage also lists itself, so saving without a change is allowed.
 const JOB_STATUSES = ['Booked', 'Fitted', 'Invoiced']
+
+// How a job was paid. Payments are always taken in full.
+const PAYMENT_METHODS = ['Card', 'Bank transfer', 'Cash', 'Cheque']
 const JOB_TRANSITIONS = {
   Booked: ['Booked', 'Fitted'],
   Fitted: ['Fitted', 'Invoiced'],
@@ -86,6 +89,7 @@ const checkConvert = (lead, body) => {
   if (!(Number(lead.quantity) > 0)) return 'Enter the quantity before converting'
   if (!(Number(body?.paymentAmount) > 0)) return 'Enter the payment amount'
   if (!isISODate(body?.paymentDate)) return 'Enter the payment date'
+  if (!PAYMENT_METHODS.includes(body?.paymentMethod)) return 'Choose how the payment was made'
   if (!isISODate(body?.cabinetInstallDate)) return 'Enter the cabinet install date'
   return null
 }
@@ -105,10 +109,18 @@ const checkJobUpdate = (existing, changes) => {
   const materialChanged = MATERIAL_FIELDS.some((f) => changes[f] !== undefined && String(changes[f]) !== String(existing[f] ?? ''))
   if (materialChanged) return { error: 'The material details are locked once the lead is converted to a job' }
 
-  if (to === 'Invoiced' && from !== 'Invoiced' && !existing.paidAt) {
+  // Payment fields are written together, and locked once the job is invoiced
+  const paymentFields = ['paymentAmount', 'paymentDate', 'paymentMethod']
+  const paymentChanged = paymentFields.some((f) => changes[f] !== undefined && String(changes[f]) !== String(existing[f] ?? ''))
+  if (paymentChanged && from === 'Invoiced') return { error: 'The payment is locked once the job is invoiced' }
+  if (paymentChanged && paymentFields.some((f) => changes[f] === undefined)) {
+    return { error: 'Enter the payment amount, date and method together' }
+  }
+
+  if (to === 'Invoiced' && from !== 'Invoiced' && !(existing.paidAt || paymentChanged)) {
     return { error: 'Record the full payment before invoicing' }
   }
-  return { invoiceIssued: to === 'Invoiced' && from !== 'Invoiced' }
+  return { invoiceIssued: to === 'Invoiced' && from !== 'Invoiced', paymentChanged }
 }
 
 // A fabricator needs a name. Contact, email and phone are optional but must look right when given.
@@ -156,7 +168,7 @@ const buildInstallCompletedEmail = (job, fabricator) => {
 }
 
 module.exports = {
-  JOB_STATUSES, JOB_TRANSITIONS, MATERIAL_FIELDS,
+  JOB_STATUSES, JOB_TRANSITIONS, MATERIAL_FIELDS, PAYMENT_METHODS,
   FIRST_JOB_REFERENCE, FIRST_INVOICE_NUMBER, FIRST_PURCHASE_ORDER_NUMBER,
   formatJobReference, formatInvoiceNumber, formatPurchaseOrderNumber,
   isISODate, dateOnly,
