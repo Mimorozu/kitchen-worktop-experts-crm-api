@@ -1,7 +1,11 @@
 // Input rules for lead and activity writes. Everything is checked here before it reaches the database.
 // Unknown fields are dropped, so a request can't set columns that aren't listed.
 
-const LEAD_STATUSES = ['New', 'Contacted', 'First Visit Booked', 'Quoted', 'Booked', 'Fitted', 'Invoiced', 'Lost']
+// Converted is set only by the convert route, never by a plain lead save
+const LEAD_STATUSES = ['New', 'First Visit Booked', 'Quoted', 'Converted', 'Lost']
+const JOB_STATUSES = ['Booked', 'Fitted', 'Invoiced']
+const MAX_QUANTITY = 9999
+const MAX_PAYMENT = 10000000
 const LEAD_SOURCES = ['Website', 'Referral', 'Phone', 'Google Ads', 'Trade Show', 'Other']
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DATE_FIELDS = ['firstVisitDate', 'templateDate', 'installDate', 'kitchenInstallDate', 'warehouseVisitDate', 'followUpDate', 'paidAt']
@@ -15,7 +19,8 @@ const TEXT_LIMITS = {
   name: 120, email: 254, phone: 40, postcode: 12, size: 40, material: 80,
   addressLine1: 200, addressLine2: 200, quartzStyle: 120, kitchenColour: 120, kitchenStyle: 120,
   floorColour: 120, handleColour: 120, wallColour: 120, specialFeatures: 500,
-  selectedMaterial: 120, budget: 60, timeline: 60, photoUrl: 2000, notes: 5000, lostReason: 500
+  selectedMaterial: 120, budget: 60, timeline: 60, photoUrl: 2000, notes: 5000, lostReason: 500,
+  materialThickness: 40, materialFinish: 60
 }
 
 const isBlank = (v) => v === undefined || v === null || v === ''
@@ -79,8 +84,78 @@ function validateLead(body, { existing = null, creating = false } = {}) {
     if (!existing || existing.quoteValue !== n) value.quoteValue = n
   }
 
+  if (!isBlank(body.quantity)) {
+    const n = Number(body.quantity)
+    if (!Number.isInteger(n) || n < 1 || n > MAX_QUANTITY) return { error: `quantity must be a whole number from 1 to ${MAX_QUANTITY}` }
+    if (!existing || existing.quantity !== n) value.quantity = n
+  }
+
   return { value }
 }
+
+// Job updates: only the fields the job card can change. Material and quote are checked in jobWorkflow.
+function validateJobUpdate(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Request body must be an object' }
+  const value = {}
+
+  if (body.status !== undefined) {
+    if (!JOB_STATUSES.includes(body.status)) return { error: `status must be one of: ${JOB_STATUSES.join(', ')}` }
+    value.status = body.status
+  }
+
+  for (const field of ['cabinetInstallDate', 'cabinetInstallConfirmedFor', 'templateDate', 'installDate']) {
+    if (body[field] === undefined) continue
+    if (body[field] === null || body[field] === '') {
+      value[field] = null
+      continue
+    }
+    if (!isISODateString(body[field])) return { error: `${field} must be a date as YYYY-MM-DD` }
+    value[field] = body[field]
+  }
+
+  if (body.fabricatorId !== undefined) {
+    if (body.fabricatorId === null || body.fabricatorId === '') {
+      value.fabricatorId = null
+    } else {
+      const id = parseId(body.fabricatorId)
+      if (!id) return { error: 'fabricatorId must be a fabricator id' }
+      value.fabricatorId = id
+    }
+  }
+
+  // Material and quote are fixed at conversion. Values are type-checked here; jobWorkflow rejects any change.
+  for (const field of ['selectedMaterial', 'materialThickness', 'materialFinish']) {
+    if (body[field] === undefined) continue
+    if (typeof body[field] !== 'string' || body[field].length > TEXT_LIMITS[field]) {
+      return { error: `${field} must be text` }
+    }
+    value[field] = body[field]
+  }
+  if (body.quoteValue !== undefined) {
+    if (typeof body.quoteValue !== 'number' || !Number.isFinite(body.quoteValue)) return { error: 'quoteValue must be a number' }
+    value.quoteValue = body.quoteValue
+  }
+  if (body.quantity !== undefined) {
+    if (!Number.isInteger(body.quantity) || body.quantity < 1 || body.quantity > MAX_QUANTITY) return { error: 'quantity must be a whole number' }
+    value.quantity = body.quantity
+  }
+
+  return { value }
+}
+
+// Convert pop-up: payment amount, payment date and cabinet install date
+function validateConvert(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Request body must be an object' }
+  const paymentAmount = Number(body.paymentAmount)
+  if (!Number.isFinite(paymentAmount) || paymentAmount <= 0 || paymentAmount > MAX_PAYMENT) {
+    return { error: `paymentAmount must be a number above 0 and up to ${MAX_PAYMENT}` }
+  }
+  if (!isISODateString(body.paymentDate)) return { error: 'paymentDate must be a date as YYYY-MM-DD' }
+  if (!isISODateString(body.cabinetInstallDate)) return { error: 'cabinetInstallDate must be a date as YYYY-MM-DD' }
+  return { value: { paymentAmount, paymentDate: body.paymentDate, cabinetInstallDate: body.cabinetInstallDate } }
+}
+
+const isISODateString = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(Date.parse(value))
 
 // Activity notes: text, not blank, capped in length. Returns { value } or { error }.
 function validateActivityMessage(message) {
@@ -94,5 +169,6 @@ function validateActivityMessage(message) {
 const parseId = (raw) => (/^[1-9]\d{0,9}$/.test(String(raw)) ? Number(raw) : null)
 
 module.exports = {
-  LEAD_STATUSES, LEAD_SOURCES, validateLead, validateActivityMessage, parseId
+  LEAD_STATUSES, LEAD_SOURCES, JOB_STATUSES, validateLead, validateJobUpdate, validateConvert,
+  validateActivityMessage, parseId
 }
