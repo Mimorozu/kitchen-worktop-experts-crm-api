@@ -85,7 +85,7 @@ model Job {
   updatedAt DateTime @updatedAt
 
   reference Int      @unique // shown as 000185; numbering starts at 185
-  status    String   @default("Booked") // Booked, Fitted, Invoiced
+  status    String   @default("Booked") // Booked, Templated, Invoiced
 
   leadId Int  @unique
   lead   Lead @relation(fields: [leadId], references: [id])

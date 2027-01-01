@@ -163,8 +163,8 @@ const server = app.listen(0, async () => {
     r = await call('PUT', `/jobs/${job.id}`, { status: 'Invoiced' })
     check('a booked job cannot skip to Invoiced', r.status === 400)
 
-    r = await call('PUT', `/jobs/${job.id}`, { status: 'Fitted' })
-    check('mark the job fitted', r.status === 200)
+    r = await call('PUT', `/jobs/${job.id}`, { status: 'Templated' })
+    check('mark the job templated', r.status === 200)
 
     r = await call('PUT', `/jobs/${job.id}`, { status: 'Invoiced' })
     const invoiced = await r.json()

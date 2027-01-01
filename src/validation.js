@@ -3,7 +3,7 @@
 
 // Converted is set only by the convert route, never by a plain lead save
 const LEAD_STATUSES = ['New', 'First Visit Booked', 'Quoted', 'Converted', 'Lost']
-const JOB_STATUSES = ['Booked', 'Fitted', 'Invoiced']
+const JOB_STATUSES = ['Booked', 'Templated', 'Invoiced']
 const PAYMENT_METHODS = ['Card', 'Bank transfer', 'Cash', 'Cheque']
 const MAX_QUANTITY = 9999
 const MAX_PAYMENT = 10000000
