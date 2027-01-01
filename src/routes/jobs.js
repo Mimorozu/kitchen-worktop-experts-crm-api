@@ -50,6 +50,11 @@ router.put('/:id', auth, async (req, res) => {
     const checked = validateJobUpdate(req.body)
     if (checked.error) return res.status(400).json({ error: checked.error })
 
+    // Marking the template done moves a booked job to Templated
+    if (checked.value.templateDone === true && existing.status === 'Booked' && checked.value.status === undefined) {
+      checked.value.status = 'Templated'
+    }
+
     const check = workflow.checkJobUpdate(existing, checked.value)
     if (check.error) return res.status(400).json({ error: check.error })
 
