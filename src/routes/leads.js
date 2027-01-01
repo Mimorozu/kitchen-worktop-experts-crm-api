@@ -65,6 +65,8 @@ router.post('/', authOrApiKey, async (req, res) => {
       // Staff creating a lead via JWT are recorded as creator; website (API key) leads have none
       userId: req.user ? req.user.id : null
     }
+    // Website submissions are always Website; the source can only be chosen by staff
+    if (!req.user) data.source = 'Website'
 
     const lead = await prisma.lead.create({ data })
     // Alert goes out in the background; an email failure must not affect the saved lead
