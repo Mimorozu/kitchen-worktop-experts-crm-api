@@ -64,6 +64,18 @@ function validateLead(body, { existing = null, creating = false } = {}) {
     value.source = body.source
   }
 
+  // First visit time is HH:MM (24-hour). Blank clears it.
+  if (body.firstVisitTime !== undefined) {
+    const t = body.firstVisitTime
+    if (t === '' || t === null) {
+      value.firstVisitTime = null
+    } else if (typeof t !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) {
+      return { error: 'firstVisitTime must be a time like 09:30' }
+    } else {
+      value.firstVisitTime = t
+    }
+  }
+
   for (const field of DATE_FIELDS) {
     const raw = body[field]
     if (isBlank(raw)) continue

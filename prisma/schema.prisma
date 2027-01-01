@@ -43,6 +43,7 @@ model Lead {
   warehouseVisitDate  DateTime?
   followUpDate        DateTime?
   firstVisitDate      DateTime?
+  firstVisitTime      String?   // HH:MM, 24-hour
 
   // Material chosen for the job, filled in before a lead can be converted
   materialThickness String?
@@ -121,6 +122,8 @@ model Job {
   invoicedAt    DateTime?
 
   // Dates are YYYY-MM-DD strings, matching the CRM's date pickers
+  firstVisitDate              String?   // YYYY-MM-DD, copied from the lead
+  firstVisitTime              String?   // HH:MM, copied from the lead
   cabinetInstallDate          String?
   cabinetInstallConfirmedFor  String?
   templateDate                String?
