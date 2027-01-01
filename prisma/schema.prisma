@@ -55,6 +55,9 @@ model Lead {
   source      String?
   notes       String?
   quoteValue  Float?
+  costPrice   Float?   // ex-VAT cost of slabs and cutting, locked at quote
+  marginRate  Float?   // share of the ex-VAT price, e.g. 0.1 for 10%
+  marginAmount Float?  // ex-VAT sell price minus cost, £
   lostReason  String?
 
   // Job workflow: full payment is taken up front (no deposits). The quote locks when the job is booked.
@@ -107,6 +110,9 @@ model Job {
 
   // Money and quote: the quote locks at conversion
   quoteValue    Float?
+  costPrice     Float?  // ex-VAT cost, copied from the lead at conversion
+  marginRate    Float?  // share of ex-VAT price, copied from the lead
+  marginAmount  Float?  // ex-VAT margin in £, copied from the lead
   paymentAmount Float?
   paymentDate   String?  // YYYY-MM-DD
   paymentMethod String?  // Card, Bank transfer, Cash or Cheque

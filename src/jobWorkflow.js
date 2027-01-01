@@ -20,6 +20,9 @@ const JOB_TRANSITIONS = {
 }
 
 // Set on the lead before conversion and locked on the job afterwards
+// Margin breakdown stored with the quote; locked at conversion with it
+const MARGIN_FIELDS = ['costPrice', 'marginRate', 'marginAmount']
+
 const MATERIAL_FIELDS = ['selectedMaterial', 'materialThickness', 'materialFinish', 'quantity']
 
 // Job references and invoice numbers are shown with leading zeros: 000185, KWEI-0185
@@ -68,6 +71,9 @@ const checkLeadUpdate = (existing, changes) => {
   }
   if (from === 'Converted' && changes.quoteValue !== undefined && changes.quoteValue !== existing.quoteValue) {
     return { error: 'The quote is locked once the lead is converted to a job' }
+  }
+  if (from === 'Converted' && MARGIN_FIELDS.some((f) => changes[f] !== undefined && changes[f] !== existing[f])) {
+    return { error: 'The margin is locked once the lead is converted to a job' }
   }
   if (to === 'First Visit Booked' && from !== 'First Visit Booked' && !next.firstVisitDate) {
     return { error: 'Set the first visit date before booking a first visit' }
@@ -168,7 +174,7 @@ const buildInstallCompletedEmail = (job, fabricator) => {
 }
 
 module.exports = {
-  JOB_STATUSES, JOB_TRANSITIONS, MATERIAL_FIELDS, PAYMENT_METHODS,
+  JOB_STATUSES, JOB_TRANSITIONS, MATERIAL_FIELDS, MARGIN_FIELDS, PAYMENT_METHODS,
   FIRST_JOB_REFERENCE, FIRST_INVOICE_NUMBER, FIRST_PURCHASE_ORDER_NUMBER,
   formatJobReference, formatInvoiceNumber, formatPurchaseOrderNumber,
   isISODate, dateOnly,

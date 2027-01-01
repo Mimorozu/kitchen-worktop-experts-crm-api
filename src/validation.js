@@ -29,6 +29,9 @@ const isBlank = (v) => v === undefined || v === null || v === ''
 // Returns { value } with the fields to write, or { error }.
 // On an update, pass the stored lead as `existing`: a field that still holds the same value is not
 // re-checked, so records saved before these rules still save when another field changes.
+// Margin fields stored with the quote. Locked once the lead is converted (see jobWorkflow).
+const MARGIN_FIELDS = ['costPrice', 'marginRate', 'marginAmount']
+
 function validateLead(body, { existing = null, creating = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Request body must be an object' }
 
@@ -83,6 +86,15 @@ function validateLead(body, { existing = null, creating = false } = {}) {
       return { error: `quoteValue must be a number from 0 to ${MAX_QUOTE_VALUE}` }
     }
     if (!existing || existing.quoteValue !== n) value.quoteValue = n
+  }
+
+  // Margin breakdown from the calculator: cost, margin rate and margin amount, all ex-VAT
+  for (const field of MARGIN_FIELDS) {
+    if (body[field] === undefined) continue
+    const n = Number(body[field])
+    const ok = typeof body[field] !== 'boolean' && Number.isFinite(n) && n >= 0 && (field !== 'marginRate' || n < 1)
+    if (!ok) return { error: `${field} must be a number, and marginRate under 100%` }
+    if (!existing || existing[field] !== n) value[field] = n
   }
 
   if (!isBlank(body.quantity)) {
