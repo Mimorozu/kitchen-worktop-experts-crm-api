@@ -119,6 +119,7 @@ model Job {
   cabinetInstallConfirmedFor  String?
   templateDate                String?
   installDate                 String?
+  installDone                 Boolean  @default(false)
   installCompletedSentFor     String?
 
   fabricatorId Int?
