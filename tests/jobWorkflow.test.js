@@ -13,7 +13,7 @@ const readyLead = {
   materialFinish: 'Polished',
   quantity: 1
 }
-const payment = { paymentAmount: 1924.8, paymentDate: '2026-12-30', cabinetInstallDate: '2027-01-10' }
+const payment = { paymentAmount: 1924.8, paymentDate: '2026-12-30', paymentMethod: 'Card', cabinetInstallDate: '2027-01-10' }
 
 test('job references and numbers are zero-padded', () => {
   assert.equal(workflow.formatJobReference(185), '000185')
@@ -57,14 +57,25 @@ test('convert needs a complete quote, material and payment', () => {
 
 test('jobs move Booked, then Fitted, then Invoiced, and not backwards', () => {
   const booked = { status: 'Booked', quoteValue: 100, paidAt: new Date(), selectedMaterial: 'Arctic' }
-  assert.deepEqual(workflow.checkJobUpdate(booked, { status: 'Fitted' }), { invoiceIssued: false })
-  assert.deepEqual(workflow.checkJobUpdate({ ...booked, status: 'Fitted' }, { status: 'Invoiced' }), { invoiceIssued: true })
+  assert.deepEqual(workflow.checkJobUpdate(booked, { status: 'Fitted' }), { invoiceIssued: false, paymentChanged: false })
+  assert.deepEqual(workflow.checkJobUpdate({ ...booked, status: 'Fitted' }, { status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: false })
   assert.equal(workflow.checkJobUpdate({ ...booked, status: 'Invoiced' }, { status: 'Fitted' }).error, 'A Invoiced job cannot move to Fitted')
 })
 
 test('invoicing needs the full payment recorded', () => {
   const fitted = { status: 'Fitted', quoteValue: 100, paidAt: null, selectedMaterial: 'Arctic' }
   assert.equal(workflow.checkJobUpdate(fitted, { status: 'Invoiced' }).error, 'Record the full payment before invoicing')
+})
+
+test('payment is recorded in full, with a method, and locked once invoiced', () => {
+  const fitted = { status: 'Fitted', quoteValue: 100, paidAt: null, paymentAmount: null, paymentDate: null, paymentMethod: null }
+  const full = { paymentAmount: 100, paymentDate: '2027-01-02', paymentMethod: 'Bank transfer' }
+  assert.equal(workflow.checkJobUpdate(fitted, { paymentAmount: 100 }).error, 'Enter the payment amount, date and method together')
+  // Payment recorded and invoiced in one save is allowed
+  assert.deepEqual(workflow.checkJobUpdate(fitted, { ...full, status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: true })
+  const invoiced = { ...fitted, status: 'Invoiced', paidAt: '2027-01-02', paymentAmount: 100, paymentDate: '2027-01-02', paymentMethod: 'Cash' }
+  assert.match(workflow.checkJobUpdate(invoiced, { paymentAmount: 90 }).error, /locked once the job is invoiced/)
+  assert.equal(workflow.checkJobUpdate(invoiced, { paymentMethod: 'Cash' }).error, undefined)
 })
 
 test('material and quote are locked on a job', () => {

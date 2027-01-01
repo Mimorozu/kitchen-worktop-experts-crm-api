@@ -61,6 +61,8 @@ router.put('/:id', auth, async (req, res) => {
     // Locked fields were checked above and are never written
     const data = { ...checked.value }
     for (const field of LOCKED_FIELDS) delete data[field]
+    // A recorded payment also marks the job paid, which lets it be invoiced
+    if (check.paymentChanged) data.paidAt = new Date(`${data.paymentDate}T00:00:00Z`)
     if (check.invoiceIssued) {
       data.invoiceNumber = await workflow.nextInvoiceNumber(prisma)
       data.invoicedAt = new Date()

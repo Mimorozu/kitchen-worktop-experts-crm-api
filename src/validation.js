@@ -4,6 +4,7 @@
 // Converted is set only by the convert route, never by a plain lead save
 const LEAD_STATUSES = ['New', 'First Visit Booked', 'Quoted', 'Converted', 'Lost']
 const JOB_STATUSES = ['Booked', 'Fitted', 'Invoiced']
+const PAYMENT_METHODS = ['Card', 'Bank transfer', 'Cash', 'Cheque']
 const MAX_QUANTITY = 9999
 const MAX_PAYMENT = 10000000
 const LEAD_SOURCES = ['Website', 'Referral', 'Phone', 'Google Ads', 'Trade Show', 'Other']
@@ -140,19 +141,35 @@ function validateJobUpdate(body) {
     value.quantity = body.quantity
   }
 
+  // Payment is recorded in full: amount, date and method together, or not at all
+  const paymentFields = ['paymentAmount', 'paymentDate', 'paymentMethod'].filter((f) => body[f] !== undefined)
+  if (paymentFields.length > 0) {
+    const payment = validatePayment(body)
+    if (payment.error) return { error: payment.error }
+    Object.assign(value, payment.value)
+  }
+
   return { value }
 }
 
-// Convert pop-up: payment amount, payment date and cabinet install date
-function validateConvert(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Request body must be an object' }
+// Full payment: amount above 0, date as YYYY-MM-DD, and how it was paid
+function validatePayment(body) {
   const paymentAmount = Number(body.paymentAmount)
   if (!Number.isFinite(paymentAmount) || paymentAmount <= 0 || paymentAmount > MAX_PAYMENT) {
     return { error: `paymentAmount must be a number above 0 and up to ${MAX_PAYMENT}` }
   }
   if (!isISODateString(body.paymentDate)) return { error: 'paymentDate must be a date as YYYY-MM-DD' }
+  if (!PAYMENT_METHODS.includes(body.paymentMethod)) return { error: `paymentMethod must be one of: ${PAYMENT_METHODS.join(', ')}` }
+  return { value: { paymentAmount, paymentDate: body.paymentDate, paymentMethod: body.paymentMethod } }
+}
+
+// Convert pop-up: payment, and cabinet install date
+function validateConvert(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Request body must be an object' }
+  const payment = validatePayment(body)
+  if (payment.error) return payment
   if (!isISODateString(body.cabinetInstallDate)) return { error: 'cabinetInstallDate must be a date as YYYY-MM-DD' }
-  return { value: { paymentAmount, paymentDate: body.paymentDate, cabinetInstallDate: body.cabinetInstallDate } }
+  return { value: { ...payment.value, cabinetInstallDate: body.cabinetInstallDate } }
 }
 
 const isISODateString = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(Date.parse(value))
@@ -169,6 +186,6 @@ function validateActivityMessage(message) {
 const parseId = (raw) => (/^[1-9]\d{0,9}$/.test(String(raw)) ? Number(raw) : null)
 
 module.exports = {
-  LEAD_STATUSES, LEAD_SOURCES, JOB_STATUSES, validateLead, validateJobUpdate, validateConvert,
+  LEAD_STATUSES, LEAD_SOURCES, JOB_STATUSES, PAYMENT_METHODS, validateLead, validateJobUpdate, validateConvert,
   validateActivityMessage, parseId
 }
