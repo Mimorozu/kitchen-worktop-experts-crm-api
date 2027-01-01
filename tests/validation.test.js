@@ -44,6 +44,10 @@ test('status: must be one of the known statuses', () => {
   assert.match(validateLead({ status: 'Hacked' }).error, /status must be one of/)
 })
 
+test('source: Google Ads is no longer an option', () => {
+  assert.match(validateLead({ source: 'Google Ads' }).error, /source must be one of/)
+})
+
 test('source: must be one of the known sources', () => {
   assert.equal(validateLead({ source: 'Referral' }).value.source, 'Referral')
   assert.match(validateLead({ source: 'Pigeon' }).error, /source must be one of/)
