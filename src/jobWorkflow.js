@@ -9,13 +9,13 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Job stages. Each stage also lists itself, so saving without a change is allowed.
-const JOB_STATUSES = ['Booked', 'Fitted', 'Invoiced']
+const JOB_STATUSES = ['Booked', 'Templated', 'Invoiced']
 
 // How a job was paid. Payments are always taken in full.
 const PAYMENT_METHODS = ['Card', 'Bank transfer', 'Cash', 'Cheque']
 const JOB_TRANSITIONS = {
-  Booked: ['Booked', 'Fitted'],
-  Fitted: ['Fitted', 'Invoiced'],
+  Booked: ['Booked', 'Templated'],
+  Templated: ['Templated', 'Invoiced'],
   Invoiced: ['Invoiced']
 }
 

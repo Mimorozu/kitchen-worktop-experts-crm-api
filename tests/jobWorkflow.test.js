@@ -55,25 +55,25 @@ test('convert needs a complete quote, material and payment', () => {
   assert.equal(workflow.checkConvert({ ...readyLead, status: 'Converted' }, payment), 'This lead has already been converted to a job')
 })
 
-test('jobs move Booked, then Fitted, then Invoiced, and not backwards', () => {
+test('jobs move Booked, then Templated, then Invoiced, and not backwards', () => {
   const booked = { status: 'Booked', quoteValue: 100, paidAt: new Date(), selectedMaterial: 'Arctic' }
-  assert.deepEqual(workflow.checkJobUpdate(booked, { status: 'Fitted' }), { invoiceIssued: false, paymentChanged: false })
-  assert.deepEqual(workflow.checkJobUpdate({ ...booked, status: 'Fitted' }, { status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: false })
-  assert.equal(workflow.checkJobUpdate({ ...booked, status: 'Invoiced' }, { status: 'Fitted' }).error, 'A Invoiced job cannot move to Fitted')
+  assert.deepEqual(workflow.checkJobUpdate(booked, { status: 'Templated' }), { invoiceIssued: false, paymentChanged: false })
+  assert.deepEqual(workflow.checkJobUpdate({ ...booked, status: 'Templated' }, { status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: false })
+  assert.equal(workflow.checkJobUpdate({ ...booked, status: 'Invoiced' }, { status: 'Templated' }).error, 'A Invoiced job cannot move to Templated')
 })
 
 test('invoicing needs the full payment recorded', () => {
-  const fitted = { status: 'Fitted', quoteValue: 100, paidAt: null, selectedMaterial: 'Arctic' }
-  assert.equal(workflow.checkJobUpdate(fitted, { status: 'Invoiced' }).error, 'Record the full payment before invoicing')
+  const templated = { status: 'Templated', quoteValue: 100, paidAt: null, selectedMaterial: 'Arctic' }
+  assert.equal(workflow.checkJobUpdate(templated, { status: 'Invoiced' }).error, 'Record the full payment before invoicing')
 })
 
 test('payment is recorded in full, with a method, and locked once invoiced', () => {
-  const fitted = { status: 'Fitted', quoteValue: 100, paidAt: null, paymentAmount: null, paymentDate: null, paymentMethod: null }
+  const templated = { status: 'Templated', quoteValue: 100, paidAt: null, paymentAmount: null, paymentDate: null, paymentMethod: null }
   const full = { paymentAmount: 100, paymentDate: '2027-01-02', paymentMethod: 'Bank transfer' }
-  assert.equal(workflow.checkJobUpdate(fitted, { paymentAmount: 100 }).error, 'Enter the payment amount, date and method together')
+  assert.equal(workflow.checkJobUpdate(templated, { paymentAmount: 100 }).error, 'Enter the payment amount, date and method together')
   // Payment recorded and invoiced in one save is allowed
-  assert.deepEqual(workflow.checkJobUpdate(fitted, { ...full, status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: true })
-  const invoiced = { ...fitted, status: 'Invoiced', paidAt: '2027-01-02', paymentAmount: 100, paymentDate: '2027-01-02', paymentMethod: 'Cash' }
+  assert.deepEqual(workflow.checkJobUpdate(templated, { ...full, status: 'Invoiced' }), { invoiceIssued: true, paymentChanged: true })
+  const invoiced = { ...templated, status: 'Invoiced', paidAt: '2027-01-02', paymentAmount: 100, paymentDate: '2027-01-02', paymentMethod: 'Cash' }
   assert.match(workflow.checkJobUpdate(invoiced, { paymentAmount: 90 }).error, /locked once the job is invoiced/)
   assert.equal(workflow.checkJobUpdate(invoiced, { paymentMethod: 'Cash' }).error, undefined)
 })
@@ -113,8 +113,8 @@ test('install email goes to the fabricator with the job details', () => {
 })
 
 test('job update validation keeps only job fields and checks dates', () => {
-  const ok = validateJobUpdate({ status: 'Fitted', cabinetInstallDate: '2027-01-10', fabricatorId: '3', extra: 'dropped' })
-  assert.deepEqual(ok.value, { status: 'Fitted', cabinetInstallDate: '2027-01-10', fabricatorId: 3 })
+  const ok = validateJobUpdate({ status: 'Templated', cabinetInstallDate: '2027-01-10', fabricatorId: '3', extra: 'dropped' })
+  assert.deepEqual(ok.value, { status: 'Templated', cabinetInstallDate: '2027-01-10', fabricatorId: 3 })
   assert.match(validateJobUpdate({ status: 'Converted' }).error, /status must be one of/)
   assert.match(validateJobUpdate({ templateDate: '10/01/2027' }).error, /YYYY-MM-DD/)
   assert.equal(validateJobUpdate({ fabricatorId: null }).value.fabricatorId, null)
