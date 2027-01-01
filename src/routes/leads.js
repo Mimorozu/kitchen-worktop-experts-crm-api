@@ -140,7 +140,9 @@ router.post('/:id/convert', auth, async (req, res) => {
           paidAt: new Date(`${paymentDate}T00:00:00Z`),
           cabinetInstallDate,
           templateDate: dateOnly(lead.templateDate),
-          installDate: dateOnly(lead.installDate)
+          installDate: dateOnly(lead.installDate),
+          firstVisitDate: dateOnly(lead.firstVisitDate),
+          firstVisitTime: lead.firstVisitTime
         },
         include: { purchaseOrders: true, fabricator: true }
       }),
