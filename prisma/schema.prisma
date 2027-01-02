@@ -129,6 +129,7 @@ model Job {
   templateDate                String?
   installDate                 String?
   installDone                 Boolean  @default(false)
+  templateDone                Boolean  @default(false)
   installCompletedSentFor     String?
 
   fabricatorId Int?
