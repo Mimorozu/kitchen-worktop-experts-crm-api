@@ -128,6 +128,13 @@ function validateJobUpdate(body) {
     value.status = body.status
   }
 
+  // Completion flags from the job to-do pop-ups
+  for (const field of ['installDone', 'templateDone']) {
+    if (body[field] === undefined) continue
+    if (typeof body[field] !== 'boolean') return { error: `${field} must be true or false` }
+    value[field] = body[field]
+  }
+
   for (const field of ['cabinetInstallDate', 'cabinetInstallConfirmedFor', 'templateDate', 'installDate']) {
     if (body[field] === undefined) continue
     if (body[field] === null || body[field] === '') {
