@@ -75,6 +75,9 @@ const checkLeadUpdate = (existing, changes) => {
   if (from === 'Converted' && MARGIN_FIELDS.some((f) => changes[f] !== undefined && changes[f] !== existing[f])) {
     return { error: 'The margin is locked once the lead is converted to a job' }
   }
+  if (to === 'Warehouse Visit' && from !== 'Warehouse Visit' && !next.warehouseVisitDate) {
+    return { error: 'Set the supplier warehouse visit date before booking a warehouse visit' }
+  }
   if (to === 'First Visit Booked' && from !== 'First Visit Booked' && !next.firstVisitDate) {
     return { error: 'Set the first visit date before booking a first visit' }
   }
