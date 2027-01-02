@@ -90,6 +90,11 @@ router.put('/:id', auth, async (req, res) => {
     const checked = validateLead(req.body, { existing })
     if (checked.error) return res.status(400).json({ error: checked.error })
 
+    // Setting a supplier warehouse visit date moves a new or first-visit lead to Warehouse Visit
+    if (checked.value.warehouseVisitDate && checked.value.status === undefined && ['New', 'First Visit Booked'].includes(existing.status)) {
+      checked.value.status = 'Warehouse Visit'
+    }
+
     // Status moves and the converted-lead lock are checked against the stored lead
     const workflow = checkLeadUpdate(existing, checked.value)
     if (workflow.error) return res.status(400).json({ error: workflow.error })
